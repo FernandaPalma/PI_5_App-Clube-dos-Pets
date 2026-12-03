@@ -25,9 +25,6 @@ class LocationService {
       );
     }
 
-    // 4. Retorna a posição geográfica atual com alta precisão
-    return await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
     return Geolocator.getCurrentPosition(
       locationSettings: LocationSettings(
         accuracy: accuracy,
