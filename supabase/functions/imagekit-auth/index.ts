@@ -22,6 +22,8 @@ export default {
 
     const estabelecimentoId = body?.estabelecimentoId;
 
+    if (body?.tipo !== "avatar") {
+
     if (
       typeof estabelecimentoId !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(estabelecimentoId)
@@ -30,6 +32,8 @@ export default {
         { error: "Estabelecimento inválido" },
         { status: 400 }
       );
+    }
+
     }
 
     const usuarioId = ctx.userClaims?.id;
@@ -41,6 +45,7 @@ export default {
       );
     }
 
+    if (body?.tipo !== "avatar") {
     const { data, error } = await ctx.supabase
       .from("estabelecimentos")
       .select("id")
@@ -60,6 +65,8 @@ export default {
         { error: "Sem permissão para enviar imagens" },
         { status: 403 }
       );
+    }
+
     }
 
     const privateKey = Deno.env.get("IMAGEKIT_PRIVATE_KEY");
