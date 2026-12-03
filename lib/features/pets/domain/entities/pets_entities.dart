@@ -9,9 +9,11 @@ class Lugar {
     this.telefone = '',
     this.latitude,
     this.longitude,
+    this.imagemUrl,
   });
   final String id, nome, categoria, cidade, descricao, endereco, telefone;
   final double? latitude, longitude;
+  final String? imagemUrl;
 }
 
 /// Usuário do domínio. Credenciais (hash/salt) pertencem à camada de dados.
