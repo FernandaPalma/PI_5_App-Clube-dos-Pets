@@ -44,7 +44,7 @@ data/
 
 O domínio lança apenas `PetsFailure` (`ValidationFailure`, `AuthFailure`, `StorageFailure`). Credenciais nunca saem da camada de dados.
 
-## Supabase (não conectado)
+## Supabase 
 
 O contrato `PetsRepository` vive no Domain e `PetsRepositoryImpl` não conhece o banco. Para migrar, crie `AuthSupabaseDataSource` e `PetsSupabaseDataSource` (implementando `AuthDataSource` e `PetsDataSource`) em `data/datasources/` e altere **somente** `authDataSourceProvider` e `petsDataSourceProvider` em `lib/core/di/providers.dart`. Não adicione URLs e chaves privadas ao Git.
 
