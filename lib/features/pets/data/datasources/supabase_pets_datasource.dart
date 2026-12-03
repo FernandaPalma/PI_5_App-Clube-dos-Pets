@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/failures/pets_failures.dart';
 import '../models/pets_models.dart';
 import 'pets_datasource.dart';
+import '../../../../services/imagekit_upload_service.dart';
 
 class SupabasePetsDataSource implements PetsDataSource {
   SupabasePetsDataSource(this._client);
@@ -240,4 +241,16 @@ class SupabasePetsDataSource implements PetsDataSource {
       );
     }
   }
+
+  @override
+  Future<String> enviarImagemLugar({
+    required String estabelecimentoId,
+    required Uint8List bytes,
+    required String nomeArquivo,
+  }) =>
+      ImageKitUploadService(_client).enviarImagem(
+        estabelecimentoId: estabelecimentoId,
+        bytes: bytes,
+        nomeArquivo: nomeArquivo,
+      );
 }

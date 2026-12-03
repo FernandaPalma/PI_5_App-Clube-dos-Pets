@@ -70,6 +70,7 @@ class PetsController extends StateNotifier<PetsState> {
       required this.sairUseCase,
       required this.alternarFavorito,
       required this.cadastrarEstabelecimento,
+      required this.enviarImagemLugarUseCase,
       required this.avaliarLugar,
       required this.atualizarNomePerfil,
       required this.atualizarFotoPerfil,
@@ -83,6 +84,7 @@ class PetsController extends StateNotifier<PetsState> {
   final Sair sairUseCase;
   final AlternarFavorito alternarFavorito;
   final CadastrarLugar cadastrarEstabelecimento;
+  final EnviarImagemLugar enviarImagemLugarUseCase;
   final AvaliarLugar avaliarLugar;
   final AtualizarNomePerfil atualizarNomePerfil;
   final AtualizarFotoPerfil atualizarFotoPerfil;
@@ -177,6 +179,17 @@ class PetsController extends StateNotifier<PetsState> {
         endereco: endereco,
         telefone: telefone);
     await carregar();
+  }
+
+  Future<String> enviarImagemLugar(
+      String estabelecimentoId, Uint8List bytes, String nomeArquivo) async {
+    final url = await enviarImagemLugarUseCase(
+      estabelecimentoId: estabelecimentoId,
+      bytes: bytes,
+      nomeArquivo: nomeArquivo,
+    );
+    await carregar();
+    return url;
   }
 
   Future<void> avaliar(String id, int nota, String comentario) async {
