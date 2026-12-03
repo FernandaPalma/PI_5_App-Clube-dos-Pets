@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import '../models/pets_models.dart';
 import 'local_json_store.dart';
 
@@ -8,6 +9,11 @@ abstract interface class PetsDataSource {
   Future<List<String>> favoritos(String userId);
   Future<void> toggleFavorito(String userId, String lugarId);
   Future<void> addLugar(LugarModel lugar);
+  Future<String> enviarImagemLugar({
+    required String estabelecimentoId,
+    required Uint8List bytes,
+    required String nomeArquivo,
+  });
   Future<void> avaliar(AvaliacaoModel avaliacao);
 }
 
@@ -92,13 +98,22 @@ class PetsLocalDataSource implements PetsDataSource {
   @override
   Future<void> toggleFavorito(String userId, String lugarId) async {
     final lista = _store.readList(LocalKeys.favoritos);
-    final ix = lista.indexWhere(
-        (e) => e['usuarioId'] == userId && e['lugarId'] == lugarId);
+    final ix = lista
+        .indexWhere((e) => e['usuarioId'] == userId && e['lugarId'] == lugarId);
     if (ix >= 0) {
       lista.removeAt(ix);
     } else {
       lista.add({'usuarioId': userId, 'lugarId': lugarId});
     }
     await _store.writeList(LocalKeys.favoritos, lista);
+  }
+
+  @override
+  Future<String> enviarImagemLugar({
+    required String estabelecimentoId,
+    required Uint8List bytes,
+    required String nomeArquivo,
+  }) {
+    throw StateError('Upload disponível somente com Supabase.');
   }
 }

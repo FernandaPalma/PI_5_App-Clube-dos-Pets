@@ -11,7 +11,8 @@ import '../models/pets_models.dart';
 /// (local hoje, Supabase amanhã): converte Model <-> Entity e traduz erros
 /// inesperados em [StorageFailure].
 class PetsRepositoryImpl implements PetsRepository {
-  PetsRepositoryImpl({required AuthDataSource auth, required PetsDataSource pets})
+  PetsRepositoryImpl(
+      {required AuthDataSource auth, required PetsDataSource pets})
       : _auth = auth,
         _pets = pets;
 
@@ -68,16 +69,16 @@ class PetsRepositoryImpl implements PetsRepository {
       _guard(() async => (await _auth.removerFoto()).toEntity());
 
   @override
-  Future<void> alterarSenha(String senhaAtual, String novaSenha) => _guard(() =>
-      _auth.alterarSenha(senhaAtual: senhaAtual, novaSenha: novaSenha));
+  Future<void> alterarSenha(String senhaAtual, String novaSenha) => _guard(
+      () => _auth.alterarSenha(senhaAtual: senhaAtual, novaSenha: novaSenha));
 
   @override
   Future<List<Lugar>> lugares() => _guard(
       () async => (await _pets.lugares()).map((m) => m.toEntity()).toList());
 
   @override
-  Future<List<Avaliacao>> avaliacoes() => _guard(() async =>
-      (await _pets.avaliacoes()).map((m) => m.toEntity()).toList());
+  Future<List<Avaliacao>> avaliacoes() => _guard(
+      () async => (await _pets.avaliacoes()).map((m) => m.toEntity()).toList());
 
   @override
   Future<List<String>> favoritos(String userId) =>
@@ -94,4 +95,16 @@ class PetsRepositoryImpl implements PetsRepository {
   @override
   Future<void> avaliar(Avaliacao avaliacao) =>
       _guard(() => _pets.avaliar(AvaliacaoModel.fromEntity(avaliacao)));
+
+  @override
+  Future<String> enviarImagemLugar({
+    required String estabelecimentoId,
+    required Uint8List bytes,
+    required String nomeArquivo,
+  }) =>
+      _guard(() => _pets.enviarImagemLugar(
+            estabelecimentoId: estabelecimentoId,
+            bytes: bytes,
+            nomeArquivo: nomeArquivo,
+          ));
 }
