@@ -26,4 +26,10 @@ abstract class PetsRepository {
   Future<void> toggleFavorito(String userId, String lugarId);
   Future<void> addLugar(Lugar lugar);
   Future<void> avaliar(Avaliacao avaliacao);
+
+  Future<String> enviarImagemLugar({
+    required String estabelecimentoId,
+    required Uint8List bytes,
+    required String nomeArquivo,
+  });
 }

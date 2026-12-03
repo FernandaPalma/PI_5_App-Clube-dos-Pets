@@ -5,6 +5,7 @@ import '../../domain/entities/pets_entities.dart';
 import '../../domain/failures/pets_failures.dart';
 import '../models/pets_models.dart';
 import 'auth_datasource.dart';
+import '../../../../services/imagekit_upload_service.dart';
 
 class SupabaseAuthDataSource implements AuthDataSource {
   SupabaseAuthDataSource(this._client);
@@ -78,8 +79,6 @@ class SupabaseAuthDataSource implements AuthDataSource {
   Future<void> sair() =>
       _guard(() => _client.auth.signOut(scope: SignOutScope.local));
 
-  static const _bucketAvatares = 'avatares';
-
   @override
   Future<UsuarioModel> atualizarNome(String nome) => _guard(() async {
         final usuario = _usuarioLogado();
@@ -109,37 +108,34 @@ class SupabaseAuthDataSource implements AuthDataSource {
   }) =>
       _guard(() async {
         final usuario = _usuarioLogado();
-        // Caminho fixo por usuário: cada envio substitui a foto anterior.
-        final caminho = '${usuario.id}/avatar';
-        final bucket = _client.storage.from(_bucketAvatares);
 
-        await bucket.uploadBinary(
-          caminho,
-          bytes,
-          fileOptions: FileOptions(contentType: mimeType, upsert: true),
+        final url = await ImageKitUploadService(_client).enviarAvatar(
+          bytes: bytes,
+          mimeType: mimeType,
         );
 
-        // O parâmetro "v" evita que o app mostre a foto antiga em cache.
-        final url = '${bucket.getPublicUrl(caminho)}'
-            '?v=${DateTime.now().millisecondsSinceEpoch}';
-        await _client.auth.updateUser(UserAttributes(data: {'foto_url': url}));
+        await _client.auth.updateUser(
+          UserAttributes(data: {'foto_url': url}),
+        );
+
         return _perfil(_client.auth.currentUser ?? usuario);
       });
 
   @override
   Future<UsuarioModel> removerFoto() => _guard(() async {
         final usuario = _usuarioLogado();
-        await _client.storage
-            .from(_bucketAvatares)
-            .remove(['${usuario.id}/avatar']);
-        await _client.auth.updateUser(UserAttributes(data: {'foto_url': ''}));
+
+        await _client.auth.updateUser(
+          UserAttributes(data: {'foto_url': ''}),
+        );
+
         return _perfil(_client.auth.currentUser ?? usuario);
       });
-
   @override
   Future<UsuarioModel> alterarTipoConta(TipoConta tipo) => _guard(() async {
         final usuario = _usuarioLogado();
-        await _client.auth.updateUser(UserAttributes(data: {'tipo': tipo.name}));
+        await _client.auth
+            .updateUser(UserAttributes(data: {'tipo': tipo.name}));
         return _perfil(_client.auth.currentUser ?? usuario);
       });
 

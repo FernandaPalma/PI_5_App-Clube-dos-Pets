@@ -195,3 +195,20 @@ class AlterarTipoConta {
     return repository.alterarTipoConta(tipo);
   }
 }
+
+class EnviarImagemLugar {
+  EnviarImagemLugar(this.repository);
+
+  final PetsRepository repository;
+
+  Future<String> call({
+    required String estabelecimentoId,
+    required Uint8List bytes,
+    required String nomeArquivo,
+  }) =>
+      repository.enviarImagemLugar(
+        estabelecimentoId: estabelecimentoId,
+        bytes: bytes,
+        nomeArquivo: nomeArquivo,
+      );
+}

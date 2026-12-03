@@ -15,8 +15,8 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
       'Sobrescreva sharedPreferencesProvider no ProviderScope.'),
 );
 
-final localJsonStoreProvider =
-    Provider<LocalJsonStore>((ref) => LocalJsonStore(ref.watch(sharedPreferencesProvider)));
+final localJsonStoreProvider = Provider<LocalJsonStore>(
+    (ref) => LocalJsonStore(ref.watch(sharedPreferencesProvider)));
 
 // Ao integrar o Supabase, troque APENAS estes dois providers por
 // implementações de AuthDataSource / PetsDataSource.
@@ -41,6 +41,7 @@ final appProvider = StateNotifierProvider<PetsController, PetsState>((ref) {
     sairUseCase: Sair(repository),
     alternarFavorito: AlternarFavorito(repository),
     cadastrarEstabelecimento: CadastrarLugar(repository),
+    enviarImagemLugarUseCase: EnviarImagemLugar(repository),
     avaliarLugar: AvaliarLugar(repository),
     atualizarNomePerfil: AtualizarNomePerfil(repository),
     atualizarFotoPerfil: AtualizarFotoPerfil(repository),
