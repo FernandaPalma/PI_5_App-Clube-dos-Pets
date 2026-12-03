@@ -14,10 +14,12 @@ class LugarModel {
     this.telefone = '',
     this.latitude,
     this.longitude,
+    this.imagemUrl,
   });
 
   final String id, nome, categoria, cidade, descricao, endereco, telefone;
   final double? latitude, longitude;
+  final String? imagemUrl;
 
   factory LugarModel.fromJson(Map<String, dynamic> j) => LugarModel(
         id: _str(j, 'id'),
@@ -29,6 +31,7 @@ class LugarModel {
         telefone: _str(j, 'telefone'),
         latitude: (j['latitude'] as num?)?.toDouble(),
         longitude: (j['longitude'] as num?)?.toDouble(),
+        imagemUrl: (j['imagem_url'] ?? j['imagemUrl'])?.toString(),
       );
 
   factory LugarModel.fromEntity(Lugar e) => LugarModel(
@@ -41,6 +44,7 @@ class LugarModel {
         telefone: e.telefone,
         latitude: e.latitude,
         longitude: e.longitude,
+        imagemUrl: e.imagemUrl,
       );
 
   Map<String, dynamic> toJson() => {
@@ -53,6 +57,7 @@ class LugarModel {
         'telefone': telefone,
         'latitude': latitude,
         'longitude': longitude,
+        'imagemUrl': imagemUrl,
       };
 
   Lugar toEntity() => Lugar(
@@ -65,6 +70,7 @@ class LugarModel {
         telefone: telefone,
         latitude: latitude,
         longitude: longitude,
+        imagemUrl: imagemUrl,
       );
 }
 

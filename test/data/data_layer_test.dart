@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:clube_dos_pets_offline/features/pets/data/datasources/auth_datasource.dart';
@@ -10,12 +11,33 @@ import 'package:clube_dos_pets_offline/features/pets/domain/entities/pets_entiti
 import 'package:clube_dos_pets_offline/features/pets/domain/failures/pets_failures.dart';
 
 class _FailingPetsDataSource implements PetsDataSource {
-  @override Future<List<LugarModel>> lugares() async => throw const FormatException('json corrompido');
-  @override Future<List<AvaliacaoModel>> avaliacoes() async => throw const FormatException('json corrompido');
-  @override Future<List<String>> favoritos(String userId) async => throw const FormatException('json corrompido');
-  @override Future<void> toggleFavorito(String userId, String lugarId) async => throw const FormatException('json corrompido');
-  @override Future<void> addLugar(LugarModel lugar) async => throw const FormatException('json corrompido');
-  @override Future<void> avaliar(AvaliacaoModel avaliacao) async => throw const FormatException('json corrompido');
+  @override
+  Future<String> enviarImagemLugar({
+    required String estabelecimentoId,
+    required Uint8List bytes,
+    required String nomeArquivo,
+  }) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<List<LugarModel>> lugares() async =>
+      throw const FormatException('json corrompido');
+  @override
+  Future<List<AvaliacaoModel>> avaliacoes() async =>
+      throw const FormatException('json corrompido');
+  @override
+  Future<List<String>> favoritos(String userId) async =>
+      throw const FormatException('json corrompido');
+  @override
+  Future<void> toggleFavorito(String userId, String lugarId) async =>
+      throw const FormatException('json corrompido');
+  @override
+  Future<void> addLugar(LugarModel lugar) async =>
+      throw const FormatException('json corrompido');
+  @override
+  Future<void> avaliar(AvaliacaoModel avaliacao) async =>
+      throw const FormatException('json corrompido');
 }
 
 void main() {
@@ -36,7 +58,8 @@ void main() {
 
   group('AuthLocalDataSource', () {
     test('cadastra, abre sessão e permite novo login', () async {
-      final u = await auth.cadastrar(nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
+      final u = await auth.cadastrar(
+          nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
       expect((await auth.usuarioAtual())?.id, u.id);
 
       await auth.sair();
@@ -48,12 +71,14 @@ void main() {
     });
 
     test('não grava a senha em texto puro', () async {
-      await auth.cadastrar(nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
+      await auth.cadastrar(
+          nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
       expect(prefs.getString(LocalKeys.usuarios), isNot(contains('segredo1')));
     });
 
     test('rejeita e-mail duplicado', () async {
-      await auth.cadastrar(nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
+      await auth.cadastrar(
+          nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
       await expectLater(
         auth.cadastrar(nome: 'Outra', email: 'ana@pets.com', senha: 'segredo2'),
         throwsA(isA<AuthFailure>()),
@@ -61,40 +86,51 @@ void main() {
     });
 
     test('rejeita senha errada e e-mail inexistente', () async {
-      await auth.cadastrar(nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
-      await expectLater(auth.login(email: 'ana@pets.com', senha: 'errada'), throwsA(isA<AuthFailure>()));
-      await expectLater(auth.login(email: 'x@pets.com', senha: 'segredo1'), throwsA(isA<AuthFailure>()));
+      await auth.cadastrar(
+          nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
+      await expectLater(auth.login(email: 'ana@pets.com', senha: 'errada'),
+          throwsA(isA<AuthFailure>()));
+      await expectLater(auth.login(email: 'x@pets.com', senha: 'segredo1'),
+          throwsA(isA<AuthFailure>()));
     });
 
     test('guarda o tipo de conta e permite mudar para empresa', () async {
-      await auth.cadastrar(nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
+      await auth.cadastrar(
+          nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
       expect((await auth.usuarioAtual())?.tipo, TipoConta.tutor);
       await auth.alterarTipoConta(TipoConta.empresa);
       expect((await auth.usuarioAtual())?.tipo, TipoConta.empresa);
 
       await auth.sair();
       final loja = await auth.cadastrar(
-          nome: 'Loja Pet', email: 'loja@pets.com', senha: 'segredo1', tipo: TipoConta.empresa);
+          nome: 'Loja Pet',
+          email: 'loja@pets.com',
+          senha: 'segredo1',
+          tipo: TipoConta.empresa);
       expect(loja.tipo, TipoConta.empresa);
     });
 
     test('atualiza o nome da conta logada', () async {
-      await auth.cadastrar(nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
+      await auth.cadastrar(
+          nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
       final u = await auth.atualizarNome('Ana Paula');
       expect(u.nome, 'Ana Paula');
       expect((await auth.usuarioAtual())?.nome, 'Ana Paula');
     });
 
     test('troca a senha só com a senha atual correta', () async {
-      await auth.cadastrar(nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
+      await auth.cadastrar(
+          nome: 'Ana', email: 'ana@pets.com', senha: 'segredo1');
       await expectLater(
         auth.alterarSenha(senhaAtual: 'errada', novaSenha: 'segredo2'),
         throwsA(isA<AuthFailure>()),
       );
       await auth.alterarSenha(senhaAtual: 'segredo1', novaSenha: 'segredo2');
       await auth.sair();
-      await expectLater(auth.login(email: 'ana@pets.com', senha: 'segredo1'), throwsA(isA<AuthFailure>()));
-      expect((await auth.login(email: 'ana@pets.com', senha: 'segredo2')).email, 'ana@pets.com');
+      await expectLater(auth.login(email: 'ana@pets.com', senha: 'segredo1'),
+          throwsA(isA<AuthFailure>()));
+      expect((await auth.login(email: 'ana@pets.com', senha: 'segredo2')).email,
+          'ana@pets.com');
     });
   });
 
@@ -105,7 +141,12 @@ void main() {
     });
 
     test('addLugar preserva os dados de demonstração', () async {
-      await pets.addLugar(const LugarModel(id: 'n1', nome: 'Novo', categoria: 'Parques', cidade: 'Campinas', descricao: ''));
+      await pets.addLugar(const LugarModel(
+          id: 'n1',
+          nome: 'Novo',
+          categoria: 'Parques',
+          cidade: 'Campinas',
+          descricao: ''));
       final lista = await pets.lugares();
       expect(lista, hasLength(5));
       expect(lista.last.nome, 'Novo');
@@ -119,9 +160,23 @@ void main() {
       expect(await pets.favoritos('u1'), isEmpty);
     });
 
-    test('avaliar substitui a avaliação anterior do mesmo usuário no mesmo lugar', () async {
-      await pets.avaliar(const AvaliacaoModel(id: 'a1', lugarId: 'demo1', usuarioId: 'u1', autor: 'Ana', nota: 3, comentario: 'ok'));
-      await pets.avaliar(const AvaliacaoModel(id: 'a2', lugarId: 'demo1', usuarioId: 'u1', autor: 'Ana', nota: 5, comentario: 'ótimo'));
+    test(
+        'avaliar substitui a avaliação anterior do mesmo usuário no mesmo lugar',
+        () async {
+      await pets.avaliar(const AvaliacaoModel(
+          id: 'a1',
+          lugarId: 'demo1',
+          usuarioId: 'u1',
+          autor: 'Ana',
+          nota: 3,
+          comentario: 'ok'));
+      await pets.avaliar(const AvaliacaoModel(
+          id: 'a2',
+          lugarId: 'demo1',
+          usuarioId: 'u1',
+          autor: 'Ana',
+          nota: 5,
+          comentario: 'ótimo'));
       final lista = await pets.avaliacoes();
       expect(lista, hasLength(1));
       expect(lista.single.nota, 5);
@@ -138,11 +193,13 @@ void main() {
 
     test('propaga PetsFailure sem converter', () async {
       final repo = PetsRepositoryImpl(auth: auth, pets: pets);
-      await expectLater(repo.login('x@pets.com', 'qualquer'), throwsA(isA<AuthFailure>()));
+      await expectLater(
+          repo.login('x@pets.com', 'qualquer'), throwsA(isA<AuthFailure>()));
     });
 
     test('converte erros inesperados em StorageFailure', () async {
-      final repo = PetsRepositoryImpl(auth: auth, pets: _FailingPetsDataSource());
+      final repo =
+          PetsRepositoryImpl(auth: auth, pets: _FailingPetsDataSource());
       await expectLater(repo.lugares(), throwsA(isA<StorageFailure>()));
     });
   });

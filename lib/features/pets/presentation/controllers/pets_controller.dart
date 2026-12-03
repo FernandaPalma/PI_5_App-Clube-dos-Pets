@@ -1,4 +1,6 @@
 import 'dart:typed_data';
+import '../../domain/entities/pets_entities.dart';
+import '../../domain/usecases/pets_usecases.dart';
 
 import 'package:clube_dos_pets_offline/features/pets/domain/entities/pets_entities.dart';
 import 'package:clube_dos_pets_offline/features/pets/domain/usecases/pets_usecases.dart';
@@ -7,6 +9,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 class PetsState {
+  const PetsState({
+    this.loading = true,
+    this.usuario,
+    this.lugares = const [],
+    this.favoritos = const [],
+    this.avaliacoes = const [],
+    this.erro,
+    this.isLoading = false,
   final bool loading;
   final String? erro;
   final Usuario? usuario;
@@ -31,6 +41,26 @@ class PetsState {
     this.errorMessage,
   });
 
+  final bool loading;
+  final Usuario? usuario;
+  final List<Lugar> lugares;
+  final List<String> favoritos;
+  final List<Avaliacao> avaliacoes;
+  final String? erro;
+
+  final bool isLoading;
+  final Position? currentPosition;
+  final String? errorMessage;
+
+  PetsState copyWith({
+    bool? loading,
+    Usuario? usuario,
+    bool limparUsuario = false,
+    List<Lugar>? lugares,
+    List<String>? favoritos,
+    List<Avaliacao>? avaliacoes,
+    String? erro,
+    bool? isLoading,
   double nota(String lugarId) {
     final notasLugar = avaliacoes.where((a) => a.lugarId == lugarId).toList();
     if (notasLugar.isEmpty) return 0.0;
@@ -54,6 +84,12 @@ class PetsState {
   }) {
     return PetsState(
       loading: loading ?? this.loading,
+      usuario: limparUsuario ? null : usuario ?? this.usuario,
+      lugares: lugares ?? this.lugares,
+      favoritos: favoritos ?? this.favoritos,
+      avaliacoes: avaliacoes ?? this.avaliacoes,
+      erro: erro,
+      isLoading: isLoading ?? this.isLoading,
       erro: clearErro ? null : (erro ?? this.erro),
       usuario: clearUsuario ? null : (usuario ?? this.usuario),
       lugares: lugares ?? this.lugares,
@@ -65,9 +101,30 @@ class PetsState {
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
   }
+
+  double nota(String id) {
+    final lista = avaliacoes.where((a) => a.lugarId == id).toList();
+    if (lista.isEmpty) return 0;
+    return lista.map((a) => a.nota).reduce((a, b) => a + b) / lista.length;
+  }
 }
 
 class PetsController extends StateNotifier<PetsState> {
+  PetsController(
+      {required this.carregarPets,
+      required this.cadastrarUsuario,
+      required this.entrar,
+      required this.sairUseCase,
+      required this.alternarFavorito,
+      required this.cadastrarEstabelecimento,
+      required this.enviarImagemLugarUseCase,
+      required this.avaliarLugar,
+      required this.atualizarNomePerfil,
+      required this.atualizarFotoPerfil,
+      required this.removerFotoPerfil,
+      required this.alterarSenhaUseCase,
+      required this.alterarTipoContaUseCase})
+      : super(const PetsState());
   PetsController({
     required this.carregarPets,
     required this.cadastrarUsuario,
@@ -89,6 +146,7 @@ class PetsController extends StateNotifier<PetsState> {
   final Sair sairUseCase;
   final AlternarFavorito alternarFavorito;
   final CadastrarLugar cadastrarEstabelecimento;
+  final EnviarImagemLugar enviarImagemLugarUseCase;
   final AvaliarLugar avaliarLugar;
   final AtualizarNomePerfil atualizarNomePerfil;
   final AtualizarFotoPerfil atualizarFotoPerfil;
@@ -100,6 +158,15 @@ class PetsController extends StateNotifier<PetsState> {
     state = state.copyWith(loading: true, clearErro: true);
     try {
       final resultado = await carregarPets();
+      state = PetsState(
+          loading: false,
+          usuario: resultado.usuario,
+          lugares: resultado.lugares,
+          avaliacoes: resultado.avaliacoes,
+          favoritos: resultado.favoritos);
+    } catch (e) {
+      state = PetsState(
+          loading: false, erro: 'Não foi possível carregar os dados: $e');
       state = state.copyWith(
         loading: false,
         usuario: resultado.usuario,
@@ -120,6 +187,16 @@ class PetsController extends StateNotifier<PetsState> {
   /// Recarrega os dados (pull to refresh). Em caso de falha mantém a tela atual e propaga o erro.
   Future<void> atualizar() async {
     final r = await carregarPets();
+    state = PetsState(
+        loading: false,
+        usuario: r.usuario,
+        lugares: r.lugares,
+        avaliacoes: r.avaliacoes,
+        favoritos: r.favoritos);
+  }
+
+  Future<void> cadastrar(String nome, String email, String senha,
+      {TipoConta tipo = TipoConta.tutor}) async {
     state = state.copyWith(
       loading: false,
       usuario: r.usuario,
@@ -143,6 +220,80 @@ class PetsController extends StateNotifier<PetsState> {
 
   Future<void> alterarTipoConta(TipoConta tipo) async {
     await alterarTipoContaUseCase(state.usuario, tipo);
+    await carregar();
+  }
+
+  Future<void> login(String email, String senha) async {
+    await entrar(email, senha);
+    await carregar();
+  }
+
+  Future<void> sair() async {
+    await sairUseCase();
+    await carregar();
+  }
+
+  Future<void> atualizarNome(String nome) async {
+    await atualizarNomePerfil(state.usuario, nome);
+    await carregar();
+  }
+
+  Future<void> atualizarFoto(Uint8List bytes, String mimeType) async {
+    await atualizarFotoPerfil(state.usuario, bytes, mimeType);
+    await carregar();
+  }
+
+  Future<void> removerFoto() async {
+    await removerFotoPerfil(state.usuario);
+    await carregar();
+  }
+
+  Future<void> alterarSenha(String senhaAtual, String novaSenha) async {
+    await alterarSenhaUseCase(state.usuario, senhaAtual, novaSenha);
+  }
+
+  Future<void> favorito(String lugarId) async {
+    await alternarFavorito(state.usuario, lugarId);
+    await carregar();
+  }
+
+  Future<void> cadastrarLugar(
+      {required String nome,
+      required String categoria,
+      required String cidade,
+      required String descricao,
+      required String endereco,
+      required String telefone}) async {
+    await cadastrarEstabelecimento(
+        usuario: state.usuario,
+        nome: nome,
+        categoria: categoria,
+        cidade: cidade,
+        descricao: descricao,
+        endereco: endereco,
+        telefone: telefone);
+    await carregar();
+  }
+
+  Future<String> enviarImagemLugar(
+      String estabelecimentoId, Uint8List bytes, String nomeArquivo) async {
+    final url = await enviarImagemLugarUseCase(
+      estabelecimentoId: estabelecimentoId,
+      bytes: bytes,
+      nomeArquivo: nomeArquivo,
+    );
+    await carregar();
+    return url;
+  }
+
+  Future<void> avaliar(String id, int nota, String comentario) async {
+    await avaliarLugar(
+        usuario: state.usuario,
+        lugarId: id,
+        nota: nota,
+        comentario: comentario);
+    await carregar();
+  }
     await carregar();
   }
 

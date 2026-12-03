@@ -2,8 +2,10 @@ name: clube_dos_pets_offline
 description: Clube dos Pets Flutter Clean Architecture, visual React e persistência local preparada para Supabase.
 publish_to: none
 version: 2.0.0+1
+
 environment:
   sdk: '>=3.3.0 <4.0.0'
+
 dependencies:
   flutter:
     sdk: flutter
@@ -13,14 +15,19 @@ dependencies:
   url_launcher: ^6.3.1
   five_pointed_star: ^1.0.4
   supabase_flutter: ^2.18.3
+  geolocator: ^13.0.2
   image_picker: ^1.1.2
+  file_picker: ^13.4.1
+  http: ^1.6.0
+
   geolocator: ^13.0.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
-  http: 1.6.0
+
 flutter:
   uses-material-design: true
   assets:
+    - assets/
     - assets/
