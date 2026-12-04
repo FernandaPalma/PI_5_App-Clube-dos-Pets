@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:five_pointed_star/five_pointed_star.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../domain/entities/pets_entities.dart';
 import '../../../../core/di/providers.dart';
+import '../../domain/entities/pets_entities.dart';
 import '../controllers/pets_controller.dart';
 import 'perfil_page.dart';
 
@@ -93,7 +93,8 @@ class _AppShellState extends ConsumerState<AppShell> {
               onTap: () => _navegar(0),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Flexible(
-                  child: Text(screenWidth < 440 ? 'Clube Pets' : 'Clube dos Pets',
+                  child: Text(
+                      screenWidth < 440 ? 'Clube Pets' : 'Clube dos Pets',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -173,8 +174,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
-  Widget _comAtualizacao(Widget lista) => RefreshIndicator(
-      color: petPrimary, onRefresh: _atualizar, child: lista);
+  Widget _comAtualizacao(Widget lista) =>
+      RefreshIndicator(color: petPrimary, onRefresh: _atualizar, child: lista);
 
   Widget _inicio(PetsState s, bool wide) => _comAtualizacao(ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -196,6 +197,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         const SizedBox(height: 14),
         _grade(s, s.lugares.take(6).toList(), wide),
       ]));
+
   Widget _campoBusca({bool hero = false}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -222,6 +224,61 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: Text(hero ? 'Buscar' : 'Filtrar'))
       ]));
 
+  Widget _blocoLocalizacaoUsuario(PetsState s) {
+    final pos = s.currentPosition;
+
+    String textoStatus;
+    if (s.isLoadingLocation) {
+      textoStatus = 'Obtendo sua localização atual...';
+    } else if (s.errorMessage != null) {
+      textoStatus = s.errorMessage!;
+    } else if (pos != null) {
+      textoStatus =
+          'Sua localização: ${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}';
+    } else {
+      textoStatus = 'Localização ainda não consultada.';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: petLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xffcde3e6)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.my_location, color: petPrimary, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              textoStatus,
+              style: TextStyle(
+                color: s.errorMessage != null ? Colors.red.shade800 : petDark,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton.icon(
+            onPressed: s.isLoadingLocation
+                ? null
+                : () => ref.read(appProvider.notifier).determinePosition(),
+            icon: s.isLoadingLocation
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh, size: 18),
+            label: Text(pos == null ? 'Localizar' : 'Atualizar'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _locais(
           PetsState s, List<Lugar> locais, List<String> cats, bool wide) =>
       _comAtualizacao(ListView(
@@ -232,7 +289,9 @@ class _AppShellState extends ConsumerState<AppShell> {
             const Text('Locais',
                 style: TextStyle(
                     fontSize: 30, fontWeight: FontWeight.w900, color: petDark)),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            _blocoLocalizacaoUsuario(s),
+            const SizedBox(height: 14),
             _campoBusca(),
             const SizedBox(height: 14),
             SizedBox(
@@ -308,7 +367,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   padding: const EdgeInsets.only(right: 10),
                   child: IconButton.filledTonal(
                       tooltip: 'Traçar rota',
-                      onPressed: () => _rota(l),
+                      onPressed: () => _rota(s, l),
                       icon: const Icon(Icons.directions_outlined,
                           color: petPrimary))),
             ])));
@@ -332,6 +391,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 mainAxisExtent: 355),
             itemBuilder: (context, index) => _cartao(s, locais[index]));
       });
+
   String? _imagemCategoria(String categoria) =>
       imagensDaCategoria(categoria).firstOrNull;
 
@@ -443,16 +503,33 @@ class _AppShellState extends ConsumerState<AppShell> {
             if (locais.isEmpty)
               const Padding(
                   padding: EdgeInsets.all(30),
-                  child: Center(child: Text('Você ainda não salvou favoritos.')))
+                  child:
+                      Center(child: Text('Você ainda não salvou favoritos.')))
             else
               ...locais.map((l) => _cartaoCompacto(s, l)),
           ]));
 
-  Future<void> _rota(Lugar l) async {
-    final text = Uri.encodeComponent(
-        l.endereco.isNotEmpty ? l.endereco : '${l.nome}, ${l.cidade}');
-    final url =
-        Uri.parse('https://www.google.com/maps/search/?api=1&query=$text');
+  Future<void> _rota(PetsState s, Lugar l) async {
+    final enderecoLimpo = l.endereco.trim();
+    final temEnderecoValido = enderecoLimpo.isNotEmpty &&
+        enderecoLimpo.toLowerCase() != 'endereço a confirmar';
+
+    final destinoBruto = temEnderecoValido
+        ? '${l.endereco}, ${l.cidade}'
+        : '${l.nome}, ${l.cidade}';
+    final destino = Uri.encodeComponent(destinoBruto);
+
+    final pos = s.currentPosition;
+    final Uri url = pos != null
+        ? Uri.parse(
+            'https://www.google.com/maps/dir/?api=1'
+            '&origin=${pos.latitude},${pos.longitude}'
+            '&destination=$destino',
+          )
+        : Uri.parse(
+            'https://www.google.com/maps/search/?api=1&query=$destino',
+          );
+
     if (!await launchUrl(url, mode: LaunchMode.externalApplication) &&
         mounted) {
       _erro('Não foi possível abrir o mapa.');
@@ -543,7 +620,8 @@ class _GaleriaLugarState extends State<GaleriaLugar> {
 
   static const _vazio = ColoredBox(
       color: petLight,
-      child: Center(child: Icon(Icons.pets_outlined, size: 72, color: petPrimary)));
+      child: Center(
+          child: Icon(Icons.pets_outlined, size: 72, color: petPrimary)));
 
   @override
   Widget build(BuildContext context) {
@@ -642,7 +720,8 @@ class _DetalhesPageState extends ConsumerState<DetalhesPage> {
                     fontWeight: FontWeight.w800, color: petPrimary))),
         const SizedBox(width: 12),
         Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text.rich(TextSpan(children: [
             TextSpan(
                 text: a.autor,
@@ -684,120 +763,129 @@ class _DetalhesPageState extends ConsumerState<DetalhesPage> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-          GaleriaLugar(imagens: imagensDaCategoria(l.categoria)),
-          const SizedBox(height: 20),
-          Text(l.nome, style: Theme.of(context).textTheme.headlineMedium),
-          Text('${l.categoria} • ${l.cidade}'),
-          const SizedBox(height: 10),
-          Text(l.descricao.isEmpty ? 'Sem descrição cadastrada.' : l.descricao),
-          if (l.endereco.isNotEmpty)
-            ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.location_on_outlined),
-                title: Text(l.endereco)),
-          if (l.telefone.isNotEmpty)
-            ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.phone),
-                title: Text(l.telefone)),
-          const SizedBox(height: 8),
-          if (s.usuario != null) ...[
-            FilledButton.icon(
-                onPressed: _irParaAvaliar,
-                icon: const Icon(Icons.star_rounded),
-                label: const Text('Avaliar este local')),
-            const SizedBox(height: 10),
-          ],
-          OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                  foregroundColor: petPrimary,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 19, vertical: 15)),
-              onPressed: () async {
-                try {
-                  await ref.read(appProvider.notifier).favorito(l.id);
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text('$e')));
-                  }
-                }
-              },
-              icon: Icon(s.favoritos.contains(l.id)
-                  ? Icons.favorite
-                  : Icons.favorite_border),
-              label: Text(s.favoritos.contains(l.id)
-                  ? 'Remover dos favoritos'
-                  : 'Adicionar aos favoritos')),
-          const SizedBox(height: 18),
-          Row(children: [
-            Text(s.nota(l.id).toStringAsFixed(1),
-                style: const TextStyle(
-                    fontSize: 28, fontWeight: FontWeight.w900, color: petDark)),
-            const SizedBox(width: 10),
-            IgnorePointer(
-                child: FivePointedStar(
-                    key: ValueKey('media-${s.nota(l.id).round()}'),
-                    count: 5,
-                    size: const Size(22, 22),
-                    gap: 3,
-                    selectedColor: petStar,
-                    defaultSelectedCount: s.nota(l.id).round())),
-            const SizedBox(width: 10),
-            Text('${avs.length} comentário(s)',
-                style: const TextStyle(color: petMuted)),
-          ]),
-          const Divider(height: 32),
-          if (avs.isEmpty)
-            const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('Ainda não há comentários. Seja o primeiro!',
-                    style: TextStyle(color: petMuted)))
-          else
-            ...avs.map(_comentario),
-          const Divider(height: 32),
-          if (s.usuario != null)
-            Column(
-                key: _avaliarKey,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-            const Text('Sua nota',
-                style: TextStyle(fontWeight: FontWeight.w800, color: petDark)),
-            const SizedBox(height: 8),
-            FivePointedStar(
-                count: 5,
-                size: const Size(34, 34),
-                gap: 8,
-                selectedColor: petStar,
-                defaultSelectedCount: nota,
-                onChange: (v) => setState(() => nota = v < 1 ? 1 : v)),
-            const SizedBox(height: 12),
-            Row(children: [
-              CircleAvatar(
-                  radius: 18,
-                  backgroundColor: petLight,
-                  child: Text(inicialDe(s.usuario!.nome),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w800, color: petPrimary))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: TextField(
-                      controller: comentario,
-                      focusNode: _focoComentario,
-                      minLines: 1,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                          hintText: 'Adicione um comentário...',
-                          border: InputBorder.none,
-                          isDense: true))),
-              FilledButton(
-                  onPressed: () => _publicar(l.id),
-                  child: const Text('Publicar')),
-            ]),
-          ])
-          else
-            const Text('Entre na sua conta para comentar.'),
-        ])));
+                  GaleriaLugar(imagens: imagensDaCategoria(l.categoria)),
+                  const SizedBox(height: 20),
+                  Text(l.nome,
+                      style: Theme.of(context).textTheme.headlineMedium),
+                  Text('${l.categoria} • ${l.cidade}'),
+                  const SizedBox(height: 10),
+                  Text(l.descricao.isEmpty
+                      ? 'Sem descrição cadastrada.'
+                      : l.descricao),
+                  if (l.endereco.isNotEmpty)
+                    ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.location_on_outlined),
+                        title: Text(l.endereco)),
+                  if (l.telefone.isNotEmpty)
+                    ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.phone),
+                        title: Text(l.telefone)),
+                  const SizedBox(height: 8),
+                  if (s.usuario != null) ...[
+                    FilledButton.icon(
+                        onPressed: _irParaAvaliar,
+                        icon: const Icon(Icons.star_rounded),
+                        label: const Text('Avaliar este local')),
+                    const SizedBox(height: 10),
+                  ],
+                  OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                          foregroundColor: petPrimary,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 19, vertical: 15)),
+                      onPressed: () async {
+                        try {
+                          await ref.read(appProvider.notifier).favorito(l.id);
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text('$e')));
+                          }
+                        }
+                      },
+                      icon: Icon(s.favoritos.contains(l.id)
+                          ? Icons.favorite
+                          : Icons.favorite_border),
+                      label: Text(s.favoritos.contains(l.id)
+                          ? 'Remover dos favoritos'
+                          : 'Adicionar aos favoritos')),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    Text(s.nota(l.id).toStringAsFixed(1),
+                        style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            color: petDark)),
+                    const SizedBox(width: 10),
+                    IgnorePointer(
+                        child: FivePointedStar(
+                            key: ValueKey('media-${s.nota(l.id).round()}'),
+                            count: 5,
+                            size: const Size(22, 22),
+                            gap: 3,
+                            selectedColor: petStar,
+                            defaultSelectedCount: s.nota(l.id).round())),
+                    const SizedBox(width: 10),
+                    Text('${avs.length} comentário(s)',
+                        style: const TextStyle(color: petMuted)),
+                  ]),
+                  const Divider(height: 32),
+                  if (avs.isEmpty)
+                    const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                            'Ainda não há comentários. Seja o primeiro!',
+                            style: TextStyle(color: petMuted)))
+                  else
+                    ...avs.map(_comentario),
+                  const Divider(height: 32),
+                  if (s.usuario != null)
+                    Column(
+                        key: _avaliarKey,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Sua nota',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w800, color: petDark)),
+                          const SizedBox(height: 8),
+                          FivePointedStar(
+                              count: 5,
+                              size: const Size(34, 34),
+                              gap: 8,
+                              selectedColor: petStar,
+                              defaultSelectedCount: nota,
+                              onChange: (v) =>
+                                  setState(() => nota = v < 1 ? 1 : v)),
+                          const SizedBox(height: 12),
+                          Row(children: [
+                            CircleAvatar(
+                                radius: 18,
+                                backgroundColor: petLight,
+                                child: Text(inicialDe(s.usuario!.nome),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: petPrimary))),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: TextField(
+                                    controller: comentario,
+                                    focusNode: _focoComentario,
+                                    minLines: 1,
+                                    maxLines: 3,
+                                    decoration: const InputDecoration(
+                                        hintText: 'Adicione um comentário...',
+                                        border: InputBorder.none,
+                                        isDense: true))),
+                            FilledButton(
+                                onPressed: () => _publicar(l.id),
+                                child: const Text('Publicar')),
+                          ]),
+                        ])
+                  else
+                    const Text('Entre na sua conta para comentar.'),
+                ])));
   }
 }
 
@@ -884,7 +972,9 @@ class _ContaPageState extends ConsumerState<ContaPage> {
                                           icon: Icon(Icons.storefront_outlined),
                                           label: Text('Sou empresa')),
                                     ],
-                                    selected: {tipoConta},
+                                    selected: {
+                                      tipoConta
+                                    },
                                     onSelectionChanged: (v) =>
                                         setState(() => tipoConta = v.first)),
                                 const SizedBox(height: 8),
